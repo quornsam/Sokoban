@@ -3503,6 +3503,20 @@
       && String(puzzle.date) === String(dailyPuzzle?.date || "");
   }
 
+  function replaceGameplayPath(pathname) {
+    try {
+      const cleanPath = String(pathname || "/");
+      if (window.location.pathname === cleanPath && !window.location.search && !window.location.hash) return;
+      window.history.replaceState(window.history.state, "", cleanPath);
+    } catch (_) {}
+  }
+
+  function updateDailyGameplayPath(puzzle) {
+    const sequence = Number(puzzle?.sequence);
+    if (!Number.isSafeInteger(sequence) || sequence < 1) return;
+    replaceGameplayPath(`/daily${sequence}`);
+  }
+
   let dailyMidnightTimer = 0;
   let dailyArchiveCountdownTimer = 0;
   let makerLayout = null;
@@ -11271,6 +11285,7 @@
       DAILY_PREVIEW_MODE || window.BOXXY_PRIVATE_PRACTICE ? GAMEPLAY_CONTEXT.DAILY_PREVIEW : GAMEPLAY_CONTEXT.DAILY,
       { dailyPuzzle: puzzle }
     );
+    if (gameplayContext === GAMEPLAY_CONTEXT.DAILY) updateDailyGameplayPath(puzzle);
     dailyPointControlUsed = false;
     mouseOrClickPushUsedThisLevel = false;
     instantMoveUsedThisLevel = false;
@@ -11365,7 +11380,9 @@
   function loadLevel(index, preserveAutoplay = false, preserveBackground = false, quietReturn = false) {
     if (konamiShowcaseActive && !preserveAutoplay) { konamiShowcaseActive = false; stopKonamiMusic(); }
     resetMouseSupportInteraction();
+    const leavingDailyGameplay = gameplayContext === GAMEPLAY_CONTEXT.DAILY;
     setGameplayContext(GAMEPLAY_CONTEXT.NORMAL);
+    if (leavingDailyGameplay) replaceGameplayPath("/");
     if (completedPackHeading) completedPackHeading.textContent = "";
     if (collectionBtn) collectionBtn.disabled = false;
     document.title = "BOXXY";
@@ -14019,6 +14036,10 @@
     if (sharedPuzzleMode) return;
     if (makerTesting) {
       window.dispatchEvent(new CustomEvent("boxxy-maker-return"));
+      return;
+    }
+    if (gameplayContext === GAMEPLAY_CONTEXT.DAILY) {
+      openDailyArchive();
       return;
     }
     if (levelPicker.hidden) openLevelPicker();

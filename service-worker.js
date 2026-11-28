@@ -1,3 +1,4 @@
+/* BOXXY v563: refresh gameplay routing for shareable Daily URLs and Daily-aware LEVELS navigation. */
 /* BOXXY v562: keep the installed Home Screen PWA core and every level definition current without forcing the full 70 MB offline package refresh. */
 /* BOXXY v561: release metadata refresh for server-side Daily leaderboard history fallback. */
 /* BOXXY v560: cache special-day Daily celebration and Basement date-test client updates. */
