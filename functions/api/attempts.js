@@ -1,10 +1,11 @@
+/* BOXXY v567 — Lantana: attempt writes also trigger the one-time early-Daily Diamond reconciliation. */
 /* BOXXY v564 — Lantana: Daily attempt ingest also awards permanent Fewest Moves diamonds. */
 /* BOXXY v428 — Daily attempt ingest awards permanent fastest-time gold medals. */
 /* BOXXY v376 — authenticated player-only history and offline queue ingest. */
 import {json,requireDatabase,refreshAuthenticatedSession} from '../_lib/auth.js';
 import {ensureAttemptHistorySchema,writeAttemptHistory,readAttemptOverview,readLevelAttemptHistory} from '../_lib/attempt-history.js';
 import {backfillDailyGoldMedalsIfNeeded,dailyGoldMedalCount,processSubmittedDailyGoldRuns} from '../_lib/daily-gold-medals.js';
-import {dailyDiamondCount,processSubmittedDailyDiamondRuns} from '../_lib/daily-move-diamonds.js';
+import {dailyDiamondCount,processSubmittedDailyDiamondRuns,reconcileLegacyCurrentDiamondLeadersIfNeeded} from '../_lib/daily-move-diamonds.js';
 import { reconcileSpecialMedals, specialMedalsForUser } from '../_lib/special-medals.js';
 export async function onRequest(context) {
   try {
@@ -33,6 +34,7 @@ export async function onRequest(context) {
       await backfillDailyGoldMedalsIfNeeded(db);
       const awardedGoldRunIds = await processSubmittedDailyGoldRuns(db,session.user.id,ids);
       const awardedDiamondRunIds = await processSubmittedDailyDiamondRuns(db,session.user.id,ids);
+      await reconcileLegacyCurrentDiamondLeadersIfNeeded(db);
       const dailyGoldMedals = await dailyGoldMedalCount(db,session.user.id,{backfill:false});
       const dailyDiamonds = await dailyDiamondCount(db,session.user.id);
       await reconcileSpecialMedals(db, session.user.id, session.user.progress_json);

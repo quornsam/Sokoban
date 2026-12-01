@@ -1,3 +1,4 @@
+/* BOXXY v567 — Lantana: reconcile early-Daily Diamonds from the same progress + attempt-history evidence used by the leaderboard. */
 /* BOXXY v566 — Lantana: every player who reaches the joint-lowest move count earns the permanent Daily Diamond; leaderboard ordering remains unchanged. */
 /* BOXXY v565 — Lantana: Diamond reads are side-effect free; schema work stays on award/write paths. */
 /* BOXXY v564 — Lantana: permanent Daily Fewest Moves diamonds, mirroring the established fastest-time gold award ledger. */
@@ -7,6 +8,7 @@ const DAILY_LAUNCH_DATE = '2026-08-30';
 const RELIABLE_DETAILED_HISTORY_DATE = '2026-09-27';
 const MAX_PUBLIC_MOVES_PER_SECOND = 15;
 const BACKFILL_KEY = 'daily-diamond-v1';
+const LEGACY_CURRENT_REPAIR_KEY = 'daily-diamond-v2-legacy-current-leaders';
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 
 function asObject(value) {
@@ -301,19 +303,124 @@ async function backfillCurrentLeaderboardLeaders(db, now = Date.now()) {
 }
 
 async function bestOtherRealMoveStanding(db, dateKey, excludeUserId, now = Date.now()) {
-  const visibility = await visibilityForDate(db, dateKey);
-  const users = await db.prepare(`SELECT id, username, progress_json FROM users WHERE id != ?`).bind(String(excludeUserId || '')).all();
+  const date = validDateKey(dateKey);
+  if (!releasedDate(date, now)) return null;
+  const excluded = String(excludeUserId || '');
+  const visibility = await visibilityForDate(db, date);
+  const hiddenRows = await db.prepare(`SELECT user_id FROM user_feature_flags
+    WHERE feature_key = 'hide_public_scores' AND enabled = 1`).all();
+  const globallyHidden = new Set((hiddenRows.results || []).map(row => String(row.user_id || '')));
+  const users = await db.prepare(`SELECT id, username, progress_json FROM users WHERE id != ?`).bind(excluded).all();
   let best = null;
   for (const user of users.results || []) {
-    if ((visibility.get(String(user.id)) || 'public') !== 'public') continue;
+    const id = String(user.id || '');
+    if (globallyHidden.has(id) || (visibility.get(id) || 'public') !== 'public') continue;
     const progress = asObject(user.progress_json);
     const daily = asObject(progress['boxxy-daily-completions-v1']);
-    const result = legacyMoveResult(daily[dateKey], dateKey, now);
+    const result = legacyMoveResult(daily[date], date, now);
     if (!result) continue;
-    const candidate = { userId:String(user.id), username:String(user.username || ''), ...result };
+    const candidate = { userId:id, username:String(user.username || ''), ...result };
+    if (!best || performanceCompare(candidate, best) < 0) best = candidate;
+  }
+
+  const history = await db.prepare(`SELECT h.user_id, u.username, h.moves, h.seconds,
+      h.assisted, h.mouse_or_click_push, h.instant_move
+    FROM level_attempt_history h
+    JOIN users u ON u.id = h.user_id
+    LEFT JOIN user_feature_flags f ON f.user_id = h.user_id
+      AND f.feature_key = 'hide_public_scores' AND f.enabled = 1
+    LEFT JOIN daily_leaderboard_visibility v ON v.date_key = h.level_token
+      AND v.player_kind = 'real' AND v.player_id = h.user_id
+    WHERE h.pack_id = 'daily-boxxy' AND h.level_token = ? AND h.user_id != ?
+      AND h.completed = 1 AND h.seconds > 0 AND h.moves IS NOT NULL AND h.moves >= 0
+      AND (h.assisted = 0 OR h.instant_move = 1)
+      AND f.user_id IS NULL AND v.player_id IS NULL
+    ORDER BY h.moves ASC, h.ended_at ASC, h.started_at ASC, h.id ASC`).bind(date, excluded).all();
+  for (const row of history.results || []) {
+    const candidate = {
+      userId:String(row.user_id || ''), username:String(row.username || ''),
+      moves:Math.max(0, Math.trunc(Number(row.moves) || 0)), tieSeconds:moveTieSeconds(row)
+    };
     if (!best || performanceCompare(candidate, best) < 0) best = candidate;
   }
   return best;
+}
+
+// v567 repair: before detailed attempt metadata became reliable, v564 rebuilt
+// current leaders only from progress_json. The leaderboard can also recover
+// scores from level_attempt_history, so some genuine early joint leaders (for
+// example a Daily #1 result present only in attempt history) never entered the
+// permanent Diamond ledger. Reconcile those early dates once from BOTH sources.
+// This is deliberately a write-path migration; normal account/profile/Basement
+// reads remain side-effect free.
+export async function reconcileLegacyCurrentDiamondLeadersIfNeeded(db, now = Date.now()) {
+  try {
+    const marker = await db.prepare(`SELECT value FROM daily_move_diamond_meta WHERE key = ? LIMIT 1`)
+      .bind(LEGACY_CURRENT_REPAIR_KEY).first();
+    if (marker) return false;
+
+    const result = await db.prepare(`
+      WITH progress_candidates AS (
+        SELECT u.id AS user_id, j.key AS date_key,
+          CAST(json_extract(j.value, '$.moves') AS INTEGER) AS moves
+        FROM users u
+        JOIN json_each(COALESCE(json_extract(u.progress_json, '$."boxxy-daily-completions-v1"'), '{}')) j
+        LEFT JOIN user_feature_flags f ON f.user_id = u.id
+          AND f.feature_key = 'hide_public_scores' AND f.enabled = 1
+        LEFT JOIN daily_leaderboard_visibility v ON v.date_key = j.key
+          AND v.player_kind = 'real' AND v.player_id = u.id
+        WHERE j.key >= ? AND j.key < ?
+          AND json_type(j.value, '$.moves') IN ('integer','real')
+          AND CAST(json_extract(j.value, '$.moves') AS INTEGER) >= 0
+          AND f.user_id IS NULL AND v.player_id IS NULL
+      ),
+      history_candidates AS (
+        SELECT h.user_id, h.level_token AS date_key, MIN(h.moves) AS moves
+        FROM level_attempt_history h
+        LEFT JOIN user_feature_flags f ON f.user_id = h.user_id
+          AND f.feature_key = 'hide_public_scores' AND f.enabled = 1
+        LEFT JOIN daily_leaderboard_visibility v ON v.date_key = h.level_token
+          AND v.player_kind = 'real' AND v.player_id = h.user_id
+        WHERE h.pack_id = 'daily-boxxy'
+          AND h.level_token >= ? AND h.level_token < ?
+          AND h.completed = 1 AND h.seconds > 0 AND h.moves IS NOT NULL AND h.moves >= 0
+          AND (h.assisted = 0 OR h.instant_move = 1)
+          AND f.user_id IS NULL AND v.player_id IS NULL
+        GROUP BY h.user_id, h.level_token
+      ),
+      combined AS (
+        SELECT user_id, date_key, moves FROM progress_candidates
+        UNION ALL
+        SELECT user_id, date_key, moves FROM history_candidates
+      ),
+      per_user AS (
+        SELECT user_id, date_key, MIN(moves) AS moves
+        FROM combined GROUP BY user_id, date_key
+      ),
+      date_minimum AS (
+        SELECT date_key, MIN(moves) AS moves
+        FROM per_user GROUP BY date_key
+      )
+      SELECT p.user_id, p.date_key, p.moves
+      FROM per_user p
+      JOIN date_minimum d ON d.date_key = p.date_key AND d.moves = p.moves
+      ORDER BY p.date_key ASC, p.user_id ASC
+    `).bind(DAILY_LAUNCH_DATE, RELIABLE_DETAILED_HISTORY_DATE, DAILY_LAUNCH_DATE, RELIABLE_DETAILED_HISTORY_DATE).all();
+
+    for (const row of result.results || []) {
+      await recordDiamondAward(db, {
+        userId:String(row.user_id || ''), dateKey:String(row.date_key || ''),
+        moves:Math.max(0, Math.trunc(Number(row.moves) || 0)), seconds:null,
+        awardedAt:now, runId:null, source:'legacy-current-repair-v567'
+      });
+    }
+    await db.prepare(`INSERT OR REPLACE INTO daily_move_diamond_meta (key, value, updated_at)
+      VALUES (?, ?, ?)`).bind(LEGACY_CURRENT_REPAIR_KEY, 'complete', now).run();
+    return true;
+  } catch (error) {
+    if (missingDiamondSchema(error)) return false;
+    throw error;
+  }
 }
 
 export async function processSubmittedDailyDiamondRuns(db, userId, runIds, now = Date.now()) {

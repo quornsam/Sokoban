@@ -1,3 +1,4 @@
+/* BOXXY v567 — Lantana: account sync may run the bounded one-time early-Daily Diamond reconciliation; reads remain side-effect free. */
 /* BOXXY v564 — Lantana: authenticated account payloads include permanent Daily Fewest Moves diamond totals. */
 /* BOXXY v463: stop Workshop sync without deleting legacy D1 copies awaiting backup. */
 /* BOXXY v428: authenticated account payloads include permanent Daily gold medal totals. */
@@ -28,7 +29,7 @@ import {
 } from "../_lib/auth.js";
 import { mergeFirstCompletionMarkers, recordPackCompletions } from "../_lib/pack-completions.js";
 import { dailyGoldMedalCount } from "../_lib/daily-gold-medals.js";
-import { dailyDiamondCount } from "../_lib/daily-move-diamonds.js";
+import { dailyDiamondCount, reconcileLegacyCurrentDiamondLeadersIfNeeded } from "../_lib/daily-move-diamonds.js";
 import { reconcileSpecialMedals, specialAwardsForUser } from "../_lib/special-medals.js";
 import {
   ensurePublicProfileSchema,
@@ -647,6 +648,8 @@ async function handleSync(context, body) {
 
   try { await recordPackCompletions(db, user.id, progressJson); }
   catch (error) { console.error("BOXXY pack completion ledger", error); }
+  try { await reconcileLegacyCurrentDiamondLeadersIfNeeded(db, now); }
+  catch (error) { console.error("BOXXY legacy Diamond reconciliation", error); }
   const refreshed = await db.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
   const authInfo = await userAuthInfo(db, user.id);
   return json({ ok: true, account: await accountPublicData(db, refreshed, authInfo), progressUpdatedAt: now }, 200,
