@@ -46,3 +46,6 @@
 
 /* v428: permanent Daily Fastest Times medal marker. */
 .history-browser .history-daily-gold{display:inline-block;margin-left:.28rem;font-size:1.05em;line-height:1;vertical-align:-.08em;filter:drop-shadow(1px 1px 0 rgba(23,23,25,.2))}
+
+/* BOXXY v564 — Lantana: permanent Daily Fewest Moves diamond marker. */
+.history-browser .history-daily-diamond{display:inline-block;margin-left:.28rem;font-size:1.05em;line-height:1;vertical-align:-.08em;filter:drop-shadow(1px 1px 0 rgba(23,23,25,.2))}

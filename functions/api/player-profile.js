@@ -1,7 +1,9 @@
+/* BOXXY v564 — Lantana: public profiles include permanent Daily Fewest Moves diamonds. */
 /* BOXXY v428: public profiles include permanent Daily fastest-time gold medals. */
 import { json, requireDatabase } from "../_lib/auth.js";
 import { loadDailyMonth } from "../_lib/daily-practice-catalog.js";
 import { dailyGoldMedalCount } from "../_lib/daily-gold-medals.js";
+import { dailyDiamondCount } from "../_lib/daily-move-diamonds.js";
 import { reconcileSpecialMedals, specialAwardsForUser } from "../_lib/special-medals.js";
 import {
   avatarFromProgress,
@@ -57,10 +59,13 @@ export async function onRequestGet(context) {
 
     if (real) {
       await reconcileSpecialMedals(db, real.id, real.progress_json);
-      const [bio, location, dailyGoldMedals, specialAwards] = await Promise.all([
+      // Keep the two permanent Daily award-ledger backfills sequential; both
+      // may perform first-run schema/history work against the same D1 tables.
+      const dailyGoldMedals = await dailyGoldMedalCount(db, real.id);
+      const dailyDiamonds = await dailyDiamondCount(db, real.id);
+      const [bio, location, specialAwards] = await Promise.all([
         readPublicBio(db, real.id),
         readPublicLocation(db, real.id),
-        dailyGoldMedalCount(db, real.id),
         specialAwardsForUser(db, real.id)
       ]);
       return json({
@@ -70,6 +75,7 @@ export async function onRequestGet(context) {
           bio,
           location,
           dailyGoldMedals,
+          dailyDiamonds,
           ...specialAwards,
           avatar:avatarFromProgress(real.progress_json),
           ...publicStatsFromProgress(real.progress_json)
@@ -116,6 +122,7 @@ export async function onRequestGet(context) {
             totalPushes,
             dailyStreak,
             dailyGoldMedals:0,
+            dailyDiamonds:0,
             specialMedals:[],
             adminMedals:[],
           }

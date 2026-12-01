@@ -137,3 +137,6 @@
 .medal-admin-row small{color:#665c50;font-weight:700}
 .medal-admin-row button{flex:none}
 @media(max-width:600px){.medal-admin-form{grid-template-columns:1fr}.medal-admin-form .medal-admin-wide{grid-column:auto}}
+
+/* BOXXY v564 — Lantana: Daily Fewest Moves diamond count. */
+.basement-diamond-medal{width:auto;gap:2px;white-space:nowrap;font-size:11px;font-weight:800}

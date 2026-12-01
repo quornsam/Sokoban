@@ -1,3 +1,4 @@
+/* BOXXY v564 — Lantana: retain permanent Daily Fewest Moves diamond-award metadata on the earning run. */
 /* BOXXY v561 — index Daily attempt history by puzzle date for direct leaderboard fallback. */
 /* BOXXY v428 — Daily medal-winning runs retain timezone and permanent gold-award metadata. */
 /* BOXXY v424 — navigator.webdriver is retained as admin-only evidence and never alters eligibility. */
@@ -25,6 +26,7 @@ export async function ensureAttemptHistorySchema(db) {
       webdriver_detected INTEGER NOT NULL DEFAULT 0 CHECK(webdriver_detected IN (0,1)),
       daily_timezone_offset_minutes INTEGER,
       daily_gold_awarded INTEGER NOT NULL DEFAULT 0 CHECK(daily_gold_awarded IN (0,1)),
+      daily_diamond_awarded INTEGER NOT NULL DEFAULT 0 CHECK(daily_diamond_awarded IN (0,1)),
       end_reason TEXT NOT NULL DEFAULT '',
       device TEXT NOT NULL DEFAULT '',
       FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -54,7 +56,8 @@ export async function ensureAttemptHistoryDeviceColumn(db) {
     ['instant_move', 'INTEGER NOT NULL DEFAULT 0 CHECK(instant_move IN (0,1))'],
     ['webdriver_detected', 'INTEGER NOT NULL DEFAULT 0 CHECK(webdriver_detected IN (0,1))'],
     ['daily_timezone_offset_minutes', 'INTEGER'],
-    ['daily_gold_awarded', 'INTEGER NOT NULL DEFAULT 0 CHECK(daily_gold_awarded IN (0,1))']
+    ['daily_gold_awarded', 'INTEGER NOT NULL DEFAULT 0 CHECK(daily_gold_awarded IN (0,1))'],
+    ['daily_diamond_awarded', 'INTEGER NOT NULL DEFAULT 0 CHECK(daily_diamond_awarded IN (0,1))']
   ];
   for (const [name,definition] of additions) {
     if (names.has(name)) continue;
@@ -338,9 +341,9 @@ export async function readLevelAttemptHistory(db, userId, options={}, progressVa
       id, started_at AS startedAt, ended_at AS endedAt, completed,
       seconds, moves, pushes, assisted, mouse_or_click_push AS mouseOrClickPushUsed,
       instant_move AS instantMoveUsed, webdriver_detected AS webdriverDetected,
-      daily_gold_awarded AS dailyGoldAwarded, end_reason AS endReason
+      daily_gold_awarded AS dailyGoldAwarded, daily_diamond_awarded AS dailyDiamondAwarded, end_reason AS endReason
     FROM (SELECT id, started_at, ended_at, completed, seconds, moves, pushes, assisted,
-      mouse_or_click_push, instant_move, webdriver_detected, daily_gold_awarded, end_reason,
+      mouse_or_click_push, instant_move, webdriver_detected, daily_gold_awarded, daily_diamond_awarded, end_reason,
       ROW_NUMBER() OVER (ORDER BY started_at, id) AS attempt_number
       FROM level_attempt_history WHERE user_id=? AND pack_id=? AND level_token=?)
     ORDER BY ${orderBy}
@@ -391,7 +394,8 @@ export async function readLevelAttemptHistory(db, userId, options={}, progressVa
     }
     const publicRow = {...row,
       completed:Boolean(row.completed), assisted:Boolean(row.assisted),
-      mouseOrClickPushUsed, instantMoveUsed, dailyGoldAwarded:Boolean(row.dailyGoldAwarded)};
+      mouseOrClickPushUsed, instantMoveUsed, dailyGoldAwarded:Boolean(row.dailyGoldAwarded),
+      dailyDiamondAwarded:Boolean(row.dailyDiamondAwarded)};
     if (options.includeAdminFlags === true) publicRow.webdriverDetected = Boolean(row.webdriverDetected);
     else delete publicRow.webdriverDetected;
     return publicRow;

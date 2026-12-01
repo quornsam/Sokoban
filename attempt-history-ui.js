@@ -283,6 +283,12 @@
                   medal.setAttribute('aria-label',medal.title);
                   cell.appendChild(medal);
                 }
+                if (i===4 && run.dailyDiamondAwarded === true) {
+                  const diamond=el('span','💎','history-daily-diamond');
+                  diamond.title='This run earned a Daily Fewest Moves diamond';
+                  diamond.setAttribute('aria-label',diamond.title);
+                  cell.appendChild(diamond);
+                }
                 if (i===3 && options.adminFlags === true && run.webdriverDetected === true) {
                   const flag=el('span','WEBDRIVER','history-webdriver-flag');
                   flag.title='navigator.webdriver was true for this attempt';

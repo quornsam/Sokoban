@@ -1,3 +1,4 @@
+/* BOXXY v564 — Lantana: account award events include permanent Daily Fewest Moves diamonds. */
 /* BOXXY v562: Home Screen PWA silently keeps the current core game and all level definitions available offline. */
 /* BOXXY v484: cloud pack catalogue starts from the shared published-content catalogue. */
 /* BOXXY v476: wait for initial account identity before presenting monthly medal notices. */
@@ -207,6 +208,7 @@
         loggedIn: Boolean(account),
         userId: account ? String(account.id || "") : "",
         dailyGoldMedals: account ? Math.max(0, Math.trunc(Number(account.dailyGoldMedals) || 0)) : 0,
+        dailyDiamonds: account ? Math.max(0, Math.trunc(Number(account.dailyDiamonds) || 0)) : 0,
         specialMedals: account && Array.isArray(account.specialMedals) ? account.specialMedals : [],
         adminMedals: account && Array.isArray(account.adminMedals) ? account.adminMedals : []
       }

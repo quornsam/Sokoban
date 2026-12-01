@@ -3,6 +3,7 @@
 /* BOXXY v528: localise splash stages and prevent the first footer thought from racing locale startup. */
 /* BOXXY v488: PostHog receives a first-valid-move event for every counted gameplay attempt. */
 /* BOXXY v487: keep the large once-daily invitation independent of site announcements. */
+/* BOXXY v564 — Lantana: permanent Daily Fewest Moves diamonds plus Diamond/Ruby/Emerald move-rank markers. */
 /* BOXXY v486: canonical release/legal metadata and 2027 monthly Daily medal assets. */
 /* BOXXY v485: move recurring desktop background rings clear of the Restart/Undo area. */
 /* BOXXY v484: pack labels, artwork and rewards use the shared published-content catalogue. */
@@ -3234,6 +3235,8 @@
   const dailyStreakNumber = document.getElementById("dailyStreakNumber");
   const dailyGoldMedal = document.getElementById("dailyGoldMedal");
   const dailyGoldMedalCount = document.getElementById("dailyGoldMedalCount");
+  const dailyDiamond = document.getElementById("dailyDiamond");
+  const dailyDiamondCount = document.getElementById("dailyDiamondCount");
   const dailyQuotePrompt = document.getElementById("dailyQuotePrompt");
   const dailyQuotePlay = document.getElementById("dailyQuotePlay");
   const dailyQuoteDismiss = document.getElementById("dailyQuoteDismiss");
@@ -5375,7 +5378,7 @@
     }
   }
 
-  function renderPlayerProfileTrophies(packIds, dailyGoldCount = 0, monthlyMedals = [], specialMedals = [], profileAdminMedals = []) {
+  function renderPlayerProfileTrophies(packIds, dailyGoldCount = 0, dailyDiamondCountValue = 0, monthlyMedals = [], specialMedals = [], profileAdminMedals = []) {
     const profileDefinitions = new Map((Array.isArray(profileAdminMedals) ? profileAdminMedals : []).map(medal => [medal.id, medal]));
     if (!playerProfileTrophies) return;
     playerProfileTrophies.replaceChildren();
@@ -5461,6 +5464,30 @@
       playerProfileTrophies.appendChild(medal);
       rendered++;
     }
+    const diamondCount = Math.max(0, Math.trunc(Number(dailyDiamondCountValue) || 0));
+    if (diamondCount > 0) {
+      const diamond = document.createElement("span");
+      diamond.className = "player-profile-trophy player-profile-daily-diamond";
+      diamond.dataset.tooltip = `Daily Fewest Moves diamond${diamondCount === 1 ? "" : ` ×${diamondCount}`}`;
+      diamond.setAttribute("role", "button");
+      diamond.setAttribute("tabindex", "0");
+      diamond.setAttribute("aria-label", diamond.dataset.tooltip);
+      diamond.innerHTML = `<span class="daily-gem daily-gem-diamond daily-diamond-icon" aria-hidden="true"></span>${diamondCount > 1 ? `<span class="daily-diamond-count" aria-hidden="true">×${diamondCount}</span>` : ""}`;
+      const toggleTooltip = event => {
+        event?.preventDefault?.();
+        const opening = !diamond.classList.contains("is-tooltip-open");
+        closePlayerProfileTrophyTooltips(diamond);
+        diamond.classList.toggle("is-tooltip-open", opening);
+      };
+      diamond.addEventListener("click", toggleTooltip);
+      diamond.addEventListener("keydown", event => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        toggleTooltip(event);
+      });
+      diamond.addEventListener("blur", () => diamond.classList.remove("is-tooltip-open"));
+      playerProfileTrophies.appendChild(diamond);
+      rendered++;
+    }
     if (!rendered) {
       const empty = document.createElement("span");
       empty.className = "player-profile-trophy-empty";
@@ -5491,7 +5518,7 @@
     renderPlayerProfileBio("", name);
     renderPlayerProfileLocation({}, name);
     renderPlayerProfileStreak(0);
-    renderPlayerProfileTrophies([], 0);
+    renderPlayerProfileTrophies([], 0, 0);
     for (const element of [playerProfileLevels, playerProfileDailys, playerProfileMoves, playerProfilePushes]) {
       if (element) element.textContent = "...";
     }
@@ -5519,7 +5546,7 @@
       renderPlayerProfileBio(String(profile.bio || ""), resolvedUsername);
       renderPlayerProfileLocation(profile.location, resolvedUsername);
       renderPlayerProfileStreak(profile.dailyStreak);
-      renderPlayerProfileTrophies(profile.completedPackIds, profile.dailyGoldMedals, profile.completedDailyMonths,
+      renderPlayerProfileTrophies(profile.completedPackIds, profile.dailyGoldMedals, profile.dailyDiamonds, profile.completedDailyMonths,
         [...(profile.specialMedals || []), ...(profile.adminMedals || []).map(medal => medal.id)], profile.adminMedals);
       if (playerProfileLevels) playerProfileLevels.textContent = Math.max(0, Math.trunc(Number(profile.levelsCompleted) || 0)).toLocaleString("en-GB");
       if (playerProfileDailys) playerProfileDailys.textContent = Math.max(0, Math.trunc(Number(profile.dailyCompleted) || 0)).toLocaleString("en-GB");
@@ -5617,6 +5644,17 @@
     container.replaceChildren(loading);
   }
 
+  const DAILY_MOVE_RANK_GEMS = Object.freeze([
+    { kind:"diamond", label:"Diamond" },
+    { kind:"ruby", label:"Ruby" },
+    { kind:"emerald", label:"Emerald" }
+  ]);
+
+  function dailyGemMarkup(kind, extraClass = "") {
+    const clean = ["diamond", "ruby", "emerald"].includes(kind) ? kind : "diamond";
+    return `<span class="daily-gem daily-gem-${clean}${extraClass ? ` ${extraClass}` : ""}" aria-hidden="true"></span>`;
+  }
+
   function renderDailyLeaderboardRows(container, entries, limit = 0, { hasMore = false } = {}) {
     if (!container) return;
     const previousScrollTop = container.scrollTop;
@@ -5653,8 +5691,16 @@
       const rank = document.createElement("span");
       rank.className = "daily-leaderboard-rank";
       const ranked = !byMoves || entry.bestMoves !== null;
-      rank.textContent = ranked ? medals[index] || String(index + 1) : "...";
-      if (ranked && index < 3) rank.classList.add("medal");
+      if (ranked && byMoves && index < DAILY_MOVE_RANK_GEMS.length) {
+        const gem = DAILY_MOVE_RANK_GEMS[index];
+        rank.classList.add("medal", "gem-rank");
+        rank.innerHTML = dailyGemMarkup(gem.kind);
+        rank.setAttribute("aria-label", `${gem.label} – ${index + 1}${index === 0 ? "st" : index === 1 ? "nd" : "rd"} place`);
+        rank.title = rank.getAttribute("aria-label");
+      } else {
+        rank.textContent = ranked ? medals[index] || String(index + 1) : "...";
+        if (ranked && index < 3) rank.classList.add("medal");
+      }
       const profileClickable = container === dailyLeaderboardList;
       const name = document.createElement("strong");
       name.className = "daily-leaderboard-name";
@@ -6520,6 +6566,8 @@
   let headerAwardsLayoutFrame = 0;
   let dailyGoldMedalsEarned = 0;
   let dailyGoldAccountId = "";
+  let dailyDiamondsEarned = 0;
+  let dailyDiamondAccountId = "";
 
   function updateDailyGoldMedal(count) {
     const nextCount = Math.max(0, Math.trunc(Number(count) || 0));
@@ -6537,12 +6585,30 @@
     scheduleHeaderAwardsLayout();
   }
 
+  function updateDailyDiamond(count) {
+    const nextCount = Math.max(0, Math.trunc(Number(count) || 0));
+    if (nextCount !== dailyDiamondsEarned) diamondDatesCache = null;
+    dailyDiamondsEarned = nextCount;
+    if (!dailyDiamond) return;
+    dailyDiamond.hidden = dailyDiamondsEarned < 1;
+    if (dailyDiamondCount) dailyDiamondCount.textContent = dailyDiamondsEarned > 1 ? `×${dailyDiamondsEarned}` : "";
+    const label = dailyDiamondsEarned > 0
+      ? `${dailyDiamondsEarned} Daily Fewest Moves ${dailyDiamondsEarned === 1 ? "diamond" : "diamonds"}. View trophy cabinet.`
+      : "No Daily Fewest Moves diamonds yet.";
+    dailyDiamond.setAttribute("aria-label", label);
+    dailyDiamond.title = label;
+    buildTrophyCabinet();
+    scheduleHeaderAwardsLayout();
+  }
+
   const trophyDetailModal = document.getElementById("trophyDetailModal");
   const trophyDetailTitle = document.getElementById("trophyDetailTitle");
   const trophyDetailContent = document.getElementById("trophyDetailContent");
   const trophyDetailClose = document.getElementById("trophyDetailClose");
   let goldDatesForAccount = "";
   let goldDatesCache = null;
+  let diamondDatesForAccount = "";
+  let diamondDatesCache = null;
 
   function openTrophyDetails(title, detailType = "") {
     if (!trophyDetailModal || !trophyDetailTitle || !trophyDetailContent) return false;
@@ -6674,6 +6740,67 @@
     }
   }
 
+  async function showDiamondTrophyDetails() {
+    if (!openTrophyDetails("DAILY DIAMONDS", "daily-diamond")) return;
+    trophyDetailLine(`${dailyDiamondsEarned} fewest-moves ${dailyDiamondsEarned === 1 ? "diamond" : "diamonds"}.`);
+    const accountId = String(window.BOXXYAccountIdentity?.id || "");
+    if (!accountId) {
+      trophyDetailLine("Sign in to see which Daily puzzles earned diamonds.");
+      return;
+    }
+    if (diamondDatesForAccount !== accountId) {
+      diamondDatesForAccount = accountId;
+      diamondDatesCache = null;
+    }
+    const loading = document.createElement("p");
+    loading.textContent = "Loading diamond dates…";
+    trophyDetailContent.appendChild(loading);
+    try {
+      if (diamondDatesCache === null) {
+        const response = await fetch("/api/daily-diamond-dates", { credentials:"same-origin", cache:"no-store" });
+        if (!response.ok) throw new Error("Diamond dates are temporarily unavailable.");
+        const data = await response.json();
+        if (!data.ok || !Array.isArray(data.dates)) throw new Error("Diamond dates are temporarily unavailable.");
+        if (String(window.BOXXYAccountIdentity?.id || "") !== accountId) return;
+        diamondDatesCache = data.dates.filter(date => /^\d{4}-\d{2}-\d{2}$/.test(String(date)));
+      }
+      if (trophyDetailModal.hidden || trophyDetailModal.dataset.detailType !== "daily-diamond" ||
+          String(window.BOXXYAccountIdentity?.id || "") !== accountId) return;
+      loading.remove();
+      if (!diamondDatesCache.length) {
+        trophyDetailLine("No diamond dates recorded.");
+        return;
+      }
+      const list = document.createElement("ul");
+      list.className = "trophy-detail-list";
+      diamondDatesCache.forEach(date => {
+        const item = document.createElement("li");
+        const puzzle = DAILY_PUZZLE_BY_DATE.get(date);
+        const label = `${formatGoldMedalDate(date)}${puzzle ? ` · Daily #${puzzle.sequence}` : ""}`;
+        if (puzzle && date <= activeDailyDateKey() && !window.BOXXY_PRIVATE_PRACTICE) {
+          const replay = document.createElement("button");
+          replay.type = "button";
+          replay.className = "trophy-detail-replay";
+          replay.textContent = label;
+          replay.setAttribute("aria-label", `Replay ${label}`);
+          replay.addEventListener("click", () => {
+            if (!playHistoryLevel("daily-boxxy", date)) return;
+            closeTrophyDetails();
+            closeTrophyCabinet();
+          });
+          item.appendChild(replay);
+        } else {
+          item.textContent = label;
+        }
+        list.appendChild(item);
+      });
+      trophyDetailContent.appendChild(list);
+    } catch(error) {
+      if (!trophyDetailModal.hidden && trophyDetailModal.dataset.detailType === "daily-diamond")
+        loading.textContent = "Diamond dates unavailable. Please try again later.";
+    }
+  }
+
   trophyDetailClose?.addEventListener("click", closeTrophyDetails);
   trophyDetailModal?.addEventListener("click", event => {
     if (event.target === trophyDetailModal) closeTrophyDetails();
@@ -6798,6 +6925,27 @@
       slot.append(award, status);
       fragment.appendChild(slot);
     }
+    if (dailyDiamondsEarned > 0) {
+      const slot = document.createElement("div");
+      slot.className = "trophy-cabinet-slot is-earned daily-diamond-cabinet-slot";
+      const award = document.createElement("button");
+      award.type = "button";
+      award.className = "trophy-cabinet-award";
+      award.setAttribute("aria-label", "View Daily diamond dates");
+      award.addEventListener("click", showDiamondTrophyDetails);
+      const icon = document.createElement("span");
+      icon.className = "trophy-cabinet-award-icon daily-diamond-visual";
+      icon.innerHTML = `${dailyGemMarkup("diamond", "daily-diamond-icon")}${dailyDiamondsEarned > 1 ? `<span class="daily-diamond-count" aria-hidden="true">×${dailyDiamondsEarned}</span>` : ""}`;
+      const name = document.createElement("strong");
+      name.className = "trophy-cabinet-slot-name";
+      name.textContent = "Daily Diamond";
+      const status = document.createElement("span");
+      status.className = "trophy-cabinet-slot-status";
+      status.textContent = `${dailyDiamondsEarned} FEWEST-MOVES ${dailyDiamondsEarned === 1 ? "FIRST PLACE" : "FIRST PLACES"}`;
+      award.append(icon, name);
+      slot.append(award, status);
+      fragment.appendChild(slot);
+    }
     if (!fragment.childNodes.length) {
       const empty = document.createElement("p");
       empty.className = "trophy-cabinet-empty";
@@ -6829,7 +6977,7 @@
     if (window.matchMedia("(max-width: 760px)").matches) {
       packButtons.forEach(button => { button.hidden = true; });
       const hiddenCount = packButtons.length;
-      trophyCabinetBtn.hidden = !(hiddenCount || dailyGoldMedalsEarned || earnedMonthlyMedals().length || earnedSpecialMedals().length);
+      trophyCabinetBtn.hidden = !(hiddenCount || dailyGoldMedalsEarned || dailyDiamondsEarned || earnedMonthlyMedals().length || earnedSpecialMedals().length);
       if (trophyCabinetMoreCount) trophyCabinetMoreCount.textContent = hiddenCount ? `+${hiddenCount}` : "";
       const label = hiddenCount
         ? `View trophy cabinet, ${hiddenCount} pack ${hiddenCount === 1 ? "award" : "awards"}`
@@ -6857,7 +7005,10 @@
     const available = Math.max(0, row.clientWidth - brand.getBoundingClientRect().width - rowGap);
     const streakWidth = dailyStreak.getBoundingClientRect().width;
     const goldWidth = dailyGoldMedal && !dailyGoldMedal.hidden ? dailyGoldMedal.getBoundingClientRect().width : 0;
-    const baseAwardsWidth = streakWidth + (goldWidth > 0 ? railGap + goldWidth : 0);
+    const diamondWidth = dailyDiamond && !dailyDiamond.hidden ? dailyDiamond.getBoundingClientRect().width : 0;
+    const baseAwardsWidth = streakWidth
+      + (goldWidth > 0 ? railGap + goldWidth : 0)
+      + (diamondWidth > 0 ? railGap + diamondWidth : 0);
     const packWidths = packButtons.map(button => button.getBoundingClientRect().width);
     const allPackWidth = packWidths.reduce((sum, width) => sum + width, 0) + packGap * Math.max(0, packButtons.length - 1);
     const fullWidth = baseAwardsWidth + (packButtons.length ? railGap + allPackWidth : 0);
@@ -13877,6 +14028,7 @@
   packModal?.addEventListener("click", event => { if (event.target === packModal) closePackModal(); });
   trophyCabinetBtn?.addEventListener("click", openTrophyCabinet);
   dailyGoldMedal?.addEventListener("click", openTrophyCabinet);
+  dailyDiamond?.addEventListener("click", openTrophyCabinet);
   trophyCabinetCloseBtn?.addEventListener("click", closeTrophyCabinet);
   trophyCabinetModal?.addEventListener("click", event => { if (event.target === trophyCabinetModal) closeTrophyCabinet(); });
   dailyArchiveCloseBtn?.addEventListener("click", closeDailyArchive);
@@ -13885,19 +14037,30 @@
     const detail = event?.detail || {};
     if (!detail.loggedIn) {
       dailyGoldAccountId = "";
+      dailyDiamondAccountId = "";
       updateDailyGoldMedal(0);
+      updateDailyDiamond(0);
       return;
     }
     const nextId = String(detail.userId || "");
-    const nextCount = Math.max(0, Math.trunc(Number(detail.dailyGoldMedals) || 0));
-    if (nextId && nextId === dailyGoldAccountId) updateDailyGoldMedal(Math.max(dailyGoldMedalsEarned, nextCount));
+    const nextGoldCount = Math.max(0, Math.trunc(Number(detail.dailyGoldMedals) || 0));
+    const nextDiamondCount = Math.max(0, Math.trunc(Number(detail.dailyDiamonds) || 0));
+    if (nextId && nextId === dailyGoldAccountId) updateDailyGoldMedal(Math.max(dailyGoldMedalsEarned, nextGoldCount));
     else {
       dailyGoldAccountId = nextId;
-      updateDailyGoldMedal(nextCount);
+      updateDailyGoldMedal(nextGoldCount);
+    }
+    if (nextId && nextId === dailyDiamondAccountId) updateDailyDiamond(Math.max(dailyDiamondsEarned, nextDiamondCount));
+    else {
+      dailyDiamondAccountId = nextId;
+      updateDailyDiamond(nextDiamondCount);
     }
   });
   window.addEventListener("boxxydailygoldmedals", event => {
     updateDailyGoldMedal(Math.max(dailyGoldMedalsEarned, Math.max(0, Math.trunc(Number(event?.detail?.count) || 0))));
+  });
+  window.addEventListener("boxxydailydiamonds", event => {
+    updateDailyDiamond(Math.max(dailyDiamondsEarned, Math.max(0, Math.trunc(Number(event?.detail?.count) || 0))));
   });
 
   window.addEventListener("boxxyaccountfeatures", event => {

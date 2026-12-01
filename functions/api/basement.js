@@ -1,3 +1,4 @@
+/* BOXXY v564 — Lantana: Basement summaries include Daily Fewest Moves diamonds. */
 /* BOXXY v468: track private Hall of Fame poster dispatch. */
 /* BOXXY v445: administer the BOXXY Originals Hall of Fame, including account links and completion dates. */
 /* BOXXY v426: message-bar actions support selected-user testing and reliable character actions. */
@@ -38,6 +39,7 @@ import { ensureSiteAnnouncementsSchema, cleanSiteAnnouncementDate, cleanSiteAnno
 import { adminMedalState, adminGrantMedals, adminRevokeGrant,
   specialAwardsForUsers } from '../_lib/special-medals.js';
 import { ensureDailyGoldMedalSchema } from '../_lib/daily-gold-medals.js';
+import { backfillDailyDiamondsIfNeeded } from '../_lib/daily-move-diamonds.js';
 import { readOriginalsHallOfFame, saveOriginalsHallOfFameEntry, deleteOriginalsHallOfFameEntry, setOriginalsHallOfFamePosterShipped } from '../_lib/originals-hall-of-fame.js';
 import { ensureUserLocaleSchema } from '../_lib/locale.js';
 
@@ -587,6 +589,7 @@ function mappedUser(user, includeProgress = false) {
       ...canonicalAdminSummary(progressSummary(user.progress_json), user.progress_json),
       completedDailyMonths: publicStatsFromProgress(user.progress_json).completedDailyMonths,
       dailyGoldMedals: 0,
+      dailyDiamonds: 0,
       specialMedals: [],
       adminMedals: []
     }
@@ -595,20 +598,26 @@ function mappedUser(user, includeProgress = false) {
   return value;
 }
 
-// Read already-awarded golds and special medals for the existing Basement player
+// Read already-awarded golds, diamonds and special medals for the existing Basement player
 // summary. Reuse the same special-award reader as the account and public profile.
 async function attachMedalSummaries(db, users, userId = "") {
   if (!users.length) return;
   await ensureDailyGoldMedalSchema(db);
+  await backfillDailyDiamondsIfNeeded(db);
   const goldStatement = db.prepare(`SELECT user_id AS userId, COUNT(*) AS total
     FROM daily_gold_medals ${userId ? "WHERE user_id = ?" : ""} GROUP BY user_id`);
-  const [goldRows, byUser] = await Promise.all([
+  const diamondStatement = db.prepare(`SELECT user_id AS userId, COUNT(*) AS total
+    FROM daily_move_diamonds ${userId ? "WHERE user_id = ?" : ""} GROUP BY user_id`);
+  const [goldRows, diamondRows, byUser] = await Promise.all([
     userId ? goldStatement.bind(userId).all() : goldStatement.all(),
+    userId ? diamondStatement.bind(userId).all() : diamondStatement.all(),
     specialAwardsForUsers(db, userId)
   ]);
   const gold = new Map((goldRows.results || []).map(row => [String(row.userId), Number(row.total) || 0]));
+  const diamonds = new Map((diamondRows.results || []).map(row => [String(row.userId), Number(row.total) || 0]));
   for (const user of users) {
     user.summary.dailyGoldMedals = gold.get(String(user.id)) || 0;
+    user.summary.dailyDiamonds = diamonds.get(String(user.id)) || 0;
     Object.assign(user.summary, byUser.get(String(user.id)) || {});
   }
 }

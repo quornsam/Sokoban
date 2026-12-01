@@ -160,6 +160,7 @@ CREATE TABLE IF NOT EXISTS level_attempt_history (
   webdriver_detected INTEGER NOT NULL DEFAULT 0 CHECK(webdriver_detected IN (0,1)),
   daily_timezone_offset_minutes INTEGER,
   daily_gold_awarded INTEGER NOT NULL DEFAULT 0 CHECK(daily_gold_awarded IN (0,1)),
+  daily_diamond_awarded INTEGER NOT NULL DEFAULT 0 CHECK(daily_diamond_awarded IN (0,1)),
   end_reason TEXT NOT NULL DEFAULT '',
   device TEXT NOT NULL DEFAULT '',
   FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -239,6 +240,29 @@ CREATE INDEX IF NOT EXISTS daily_gold_medals_date_idx
   ON daily_gold_medals(date_key, awarded_at);
 
 CREATE TABLE IF NOT EXISTS daily_gold_medal_meta (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+
+-- v564 Lantana: permanent Daily Fewest Moves diamonds.
+CREATE TABLE IF NOT EXISTS daily_move_diamonds (
+  user_id TEXT NOT NULL,
+  date_key TEXT NOT NULL,
+  awarded_at INTEGER NOT NULL,
+  winning_moves INTEGER NOT NULL,
+  winning_seconds REAL,
+  run_id TEXT,
+  source TEXT NOT NULL DEFAULT 'live',
+  PRIMARY KEY(user_id, date_key),
+  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE UNIQUE INDEX IF NOT EXISTS daily_move_diamonds_run_idx
+  ON daily_move_diamonds(run_id) WHERE run_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS daily_move_diamonds_date_idx
+  ON daily_move_diamonds(date_key, awarded_at);
+
+CREATE TABLE IF NOT EXISTS daily_move_diamond_meta (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,
   updated_at INTEGER NOT NULL

@@ -570,6 +570,8 @@
     }
     const gold = Math.max(0, Math.trunc(Number(summary?.dailyGoldMedals) || 0));
     if (gold) medals.push(`<span class="basement-medal basement-gold-medal" title="Daily Fastest Times gold medals: ${gold}" aria-label="${gold} Daily Fastest Times gold medals">🥇${gold > 1 ? ` ×${gold}` : ""}</span>`);
+    const diamonds = Math.max(0, Math.trunc(Number(summary?.dailyDiamonds) || 0));
+    if (diamonds) medals.push(`<span class="basement-medal basement-diamond-medal" title="Daily Fewest Moves diamonds: ${diamonds}" aria-label="${diamonds} Daily Fewest Moves diamonds">💎${diamonds > 1 ? ` ×${diamonds}` : ""}</span>`);
     const official = new Map((window.BOXXY_CONTENT_CATALOG?.specialMedals || []).map(item => [item.id, item]));
     for (const id of summary?.specialMedals || []) {
       const medal = official.get(id);

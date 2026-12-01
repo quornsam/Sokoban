@@ -1,3 +1,4 @@
+/* BOXXY v564 — Lantana: authenticated account payloads include permanent Daily Fewest Moves diamond totals. */
 /* BOXXY v463: stop Workshop sync without deleting legacy D1 copies awaiting backup. */
 /* BOXXY v428: authenticated account payloads include permanent Daily gold medal totals. */
 /* BOXXY v365: include server-controlled account feature flags in authenticated responses. */
@@ -27,6 +28,7 @@ import {
 } from "../_lib/auth.js";
 import { mergeFirstCompletionMarkers, recordPackCompletions } from "../_lib/pack-completions.js";
 import { dailyGoldMedalCount } from "../_lib/daily-gold-medals.js";
+import { dailyDiamondCount } from "../_lib/daily-move-diamonds.js";
 import { reconcileSpecialMedals, specialAwardsForUser } from "../_lib/special-medals.js";
 import {
   ensurePublicProfileSchema,
@@ -97,10 +99,13 @@ async function accountPublicData(db, user, authInfo = null) {
   const resolvedAuthInfo = authInfo || await userAuthInfo(db, user.id);
   const features = await accountFeatureState(db, user.id);
   await reconcileSpecialMedals(db, user.id, user.progress_json);
-  const [bio, location, dailyGoldMedals, specialAwards] = await Promise.all([
+  // Gold and Diamond both perform one-time award-ledger backfills. Keep those
+  // writes sequential so they cannot race each other on the shared history table.
+  const dailyGoldMedals = await dailyGoldMedalCount(db, user.id);
+  const dailyDiamonds = await dailyDiamondCount(db, user.id);
+  const [bio, location, specialAwards] = await Promise.all([
     readPublicBio(db, user.id),
     readPublicLocation(db, user.id),
-    dailyGoldMedalCount(db, user.id),
     specialAwardsForUser(db, user.id)
   ]);
   return {
@@ -109,6 +114,7 @@ async function accountPublicData(db, user, authInfo = null) {
     location,
     features,
     dailyGoldMedals,
+    dailyDiamonds,
     ...specialAwards
   };
 }

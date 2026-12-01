@@ -9062,3 +9062,94 @@ html.touch-ui .compact-settings-only{display:grid!important}
 @keyframes specialDayShadowPopSkip{0%{opacity:.32}100%{opacity:0;transform:translateX(-42%) scale(.15)}}
 @keyframes specialDayBoxSparkSkip{0%{opacity:1;transform:translate(-50%,-50%) scale(.35)}100%{opacity:0;transform:translate(calc(-50% + var(--special-day-sx,0px)),calc(-50% + var(--special-day-sy,0px))) scale(.9)}}
 @media(prefers-reduced-motion:reduce){.special-day-box-fireworks .piece.box,.special-day-box-fireworks .piece.box::before,.special-day-box-fireworks .piece.box .board-art-box,.special-day-box-spark{animation-duration:1ms!important;animation-delay:0ms!important}}
+
+/* BOXXY v564 — Lantana: Daily Fewest Moves Diamond/Ruby/Emerald ranking and permanent Diamond awards. */
+.daily-gem{
+  --gem-colour:#65c8ff;
+  display:inline-block;
+  position:relative;
+  width:1em;
+  height:.82em;
+  clip-path:polygon(16% 0,84% 0,100% 35%,50% 100%,0 35%);
+  background:
+    linear-gradient(145deg,rgba(255,255,255,.72) 0 20%,transparent 21% 100%),
+    linear-gradient(35deg,transparent 0 44%,rgba(255,255,255,.32) 45% 55%,transparent 56% 100%),
+    var(--gem-colour);
+  border:0;
+  filter:drop-shadow(1px 1px 0 rgba(23,23,25,.32));
+  vertical-align:middle;
+}
+.daily-gem::after{
+  content:"";
+  position:absolute;
+  left:12%;right:12%;top:34%;height:1px;
+  background:rgba(23,23,25,.28);
+  transform:rotate(0deg);
+}
+.daily-gem-diamond{--gem-colour:#63c7f2}
+.daily-gem-ruby{--gem-colour:#d83f55}
+.daily-gem-emerald{--gem-colour:#25a66f}
+.daily-leaderboard-rank.gem-rank{font-size:21px}
+.daily-leaderboard-rank.gem-rank .daily-gem{width:22px;height:18px}
+.daily-diamond-badge{
+  appearance:none;
+  position:relative;
+  width:var(--header-badge-size);
+  height:var(--header-badge-size);
+  flex:none;
+  padding:0;
+  border:0;
+  background:transparent;
+  display:grid;
+  place-items:center;
+  overflow:visible;
+  cursor:pointer;
+}
+.daily-diamond-badge[hidden]{display:none!important}
+.daily-diamond-badge .daily-diamond-icon{width:calc(var(--header-badge-size,43px) * .82);height:calc(var(--header-badge-size,43px) * .68)}
+.daily-diamond-count{
+  position:absolute;
+  right:-4px;
+  bottom:-3px;
+  z-index:2;
+  min-width:15px;
+  height:15px;
+  padding:0 3px;
+  border:1px solid rgba(255,255,255,.92);
+  border-radius:8px;
+  background:var(--ink);
+  color:#fff;
+  display:grid;
+  place-items:center;
+  font:1000 7px/1 Arial,sans-serif;
+  letter-spacing:-.04em;
+  white-space:nowrap;
+  box-shadow:1px 1px 0 rgba(23,23,25,.2);
+}
+.daily-diamond-count:empty{display:none}
+.daily-diamond-badge:hover,.daily-diamond-badge:focus-visible{transform:translateY(-2px) scale(1.06);outline:0}
+.daily-diamond-badge:active{transform:translateY(1px) scale(.97)}
+.daily-diamond-visual{position:relative;overflow:visible}
+.daily-diamond-visual .daily-diamond-icon{width:calc(var(--cabinet-award-size,82px) * .78);height:calc(var(--cabinet-award-size,82px) * .64)}
+.daily-diamond-visual .daily-diamond-count{right:-6px;bottom:1px;min-width:20px;height:20px;border-radius:11px;font-size:9px}
+.player-profile-daily-diamond{overflow:visible}
+.player-profile-daily-diamond .daily-diamond-icon{width:39px;height:32px}
+.player-profile-daily-diamond .daily-diamond-count{right:-5px;bottom:0}
+@media(max-width:760px){
+  .daily-diamond-badge{
+    width:var(--daily-streak-badge-size,clamp(24px,6.8vw,29px));
+    height:var(--daily-streak-badge-size,clamp(24px,6.8vw,29px));
+  }
+  .daily-diamond-badge .daily-diamond-icon{
+    width:calc(var(--daily-streak-badge-size,clamp(24px,6.8vw,29px)) * .86);
+    height:calc(var(--daily-streak-badge-size,clamp(24px,6.8vw,29px)) * .7);
+  }
+  .daily-diamond-badge .daily-diamond-count{
+    right:-3px;bottom:-2px;min-width:14px;height:14px;padding:0 2px;font-size:6px;
+  }
+}
+@media(max-width:390px){
+  .daily-diamond-badge{width:24px;height:24px}
+  .daily-diamond-badge .daily-diamond-icon{width:21px;height:17px}
+  .daily-diamond-badge .daily-diamond-count{min-width:13px;height:13px;font-size:5.7px;right:-2px;bottom:-2px}
+}

@@ -1,3 +1,4 @@
+/* BOXXY v564 — Lantana: Daily attempt history carries permanent Fewest Moves diamond awards. */
 /* BOXXY v428 — Daily attempts carry timezone evidence and permanent gold-medal awards. */
 /* BOXXY v424 — record navigator.webdriver as admin-only attempt evidence. */
 /* BOXXY v394 — local-first player history with independent Mouse/Click Push and Instant Move metadata. */
@@ -130,7 +131,7 @@
       assisted:false, mouseOrClickPushUsed:false, instantMoveUsed:false,
       webdriverDetected:navigator.webdriver === true,
       dailyTimezoneOffsetMinutes:String(packId)==='daily-boxxy' ? new Date(Number(details.startedAt)||Date.now()).getTimezoneOffset() : null,
-      dailyGoldAwarded:false, endReason:'', ownerId:userId
+      dailyGoldAwarded:false, dailyDiamondAwarded:false, endReason:'', ownerId:userId
     };
     stash(active, userId);
     lastProgressSave = Date.now();
@@ -199,13 +200,18 @@
       if (!result.ok) return;
       const confirmed = new Set(result.ids || []);
       const goldRunIds = new Set(Array.isArray(result.awardedGoldRunIds) ? result.awardedGoldRunIds : []);
-      if (goldRunIds.size) {
+      const diamondRunIds = new Set(Array.isArray(result.awardedDiamondRunIds) ? result.awardedDiamondRunIds : []);
+      if (goldRunIds.size || diamondRunIds.size) {
         try {
           const stored = json(localKeyFor(userId));
           let changed = false;
           for (const run of stored) {
             if (goldRunIds.has(run.id) && run.dailyGoldAwarded !== true) {
               run.dailyGoldAwarded = true;
+              changed = true;
+            }
+            if (diamondRunIds.has(run.id) && run.dailyDiamondAwarded !== true) {
+              run.dailyDiamondAwarded = true;
               changed = true;
             }
           }
@@ -215,6 +221,11 @@
       if (Number.isFinite(Number(result.dailyGoldMedals))) {
         window.dispatchEvent(new CustomEvent('boxxydailygoldmedals', {
           detail:{ count:Math.max(0,Math.trunc(Number(result.dailyGoldMedals)||0)), awardedRunIds:[...goldRunIds] }
+        }));
+      }
+      if (Number.isFinite(Number(result.dailyDiamonds))) {
+        window.dispatchEvent(new CustomEvent('boxxydailydiamonds', {
+          detail:{ count:Math.max(0,Math.trunc(Number(result.dailyDiamonds)||0)), awardedRunIds:[...diamondRunIds] }
         }));
       }
       if (Array.isArray(result.specialMedals)) {
