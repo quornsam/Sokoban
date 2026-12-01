@@ -1,3 +1,4 @@
+/* BOXXY v566 — Lantana: joint-lowest Fewest Moves players all earn permanent Diamonds; leaderboard ordering remains unchanged. */
 /* BOXXY v565 — Lantana: permanent Daily Fewest Moves diamonds and Diamond/Ruby/Emerald leaderboard ranks. */
 /* BOXXY v563: refresh gameplay routing for shareable Daily URLs and Daily-aware LEVELS navigation. */
 /* BOXXY v562: keep the installed Home Screen PWA core and every level definition current without forcing the full 70 MB offline package refresh. */

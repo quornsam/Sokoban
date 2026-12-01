@@ -1,3 +1,4 @@
+/* BOXXY v566 — Lantana: every player who reaches the joint-lowest move count earns the permanent Daily Diamond; leaderboard ordering remains unchanged. */
 /* BOXXY v565 — Lantana: Diamond reads are side-effect free; schema work stays on award/write paths. */
 /* BOXXY v564 — Lantana: permanent Daily Fewest Moves diamonds, mirroring the established fastest-time gold award ledger. */
 import { ensureDailyLeaderboardVisibilitySchema } from './daily-leaderboard-visibility.js';
@@ -220,7 +221,7 @@ async function rebuildDailyDiamondsForDateInternal(db, dateKey, now = Date.now()
     ORDER BY h.ended_at ASC, h.started_at ASC, h.id ASC`).bind(date).all();
 
   const standings = new Map();
-  let leader = null;
+  let minimumMoves = null;
   const newlyAwarded = [];
   for (const row of result.results || []) {
     const userId = String(row.user_id || '');
@@ -231,12 +232,12 @@ async function rebuildDailyDiamondsForDateInternal(db, dateKey, now = Date.now()
     if (next === previous) continue;
     standings.set(userId, next);
 
-    // Award when this player's Fewest Moves standing genuinely takes first
-    // place on performance. Exact performance ties do not manufacture a winner
-    // from the leaderboard's alphabetical display tiebreak.
-    if (leader?.userId === userId) leader = next;
-    else if (!leader || performanceCompare(next, leader) < 0) leader = next;
-    else continue;
+    // Lantana: the Diamond recognises precision, not the leaderboard's time
+    // tiebreak. Any player who reaches the lowest move count that exists at
+    // that moment earns the permanent Diamond. Later faster/slower ties do not
+    // matter, and a later lower record never removes an already-earned award.
+    if (minimumMoves === null || next.moves < minimumMoves) minimumMoves = next.moves;
+    else if (next.moves !== minimumMoves) continue;
 
     const award = await recordDiamondAward(db, {
       userId, dateKey:date, moves:next.moves, seconds:next.tieSeconds,
@@ -282,18 +283,20 @@ async function backfillCurrentLeaderboardLeaders(db, now = Date.now()) {
       if (!result) continue;
       const candidate = { userId:String(user.id), username:String(user.username || ''), ...result };
       const previous = leaders.get(date);
-      const comparison = performanceCompare(candidate, previous);
-      if (!previous || comparison < 0 || (comparison === 0
-          && candidate.username.localeCompare(previous.username, undefined, { sensitivity:'base' }) < 0)) {
-        leaders.set(date, candidate);
+      if (!previous || candidate.moves < previous.moves) {
+        leaders.set(date, { moves:candidate.moves, players:[candidate] });
+      } else if (candidate.moves === previous.moves) {
+        previous.players.push(candidate);
       }
     }
   }
-  for (const [dateKey, leader] of leaders) {
-    await recordDiamondAward(db, {
-      userId:leader.userId, dateKey, moves:leader.moves, seconds:leader.tieSeconds,
-      awardedAt:now, runId:null, source:'current-leader-backfill'
-    });
+  for (const [dateKey, standing] of leaders) {
+    for (const leader of standing.players) {
+      await recordDiamondAward(db, {
+        userId:leader.userId, dateKey, moves:leader.moves, seconds:leader.tieSeconds,
+        awardedAt:now, runId:null, source:'current-leader-backfill'
+      });
+    }
   }
 }
 
@@ -343,7 +346,9 @@ export async function processSubmittedDailyDiamondRuns(db, userId, runIds, now =
       tieSeconds:moveTieSeconds(row)
     };
     const competitor = await bestOtherRealMoveStanding(db, row.date_key, userId, now);
-    if (competitor && performanceCompare(candidate, competitor) >= 0) continue;
+    // Time remains a leaderboard tiebreak only. A player who equals the lowest
+    // move count still earns the Diamond, regardless of elapsed time.
+    if (competitor && competitor.moves < candidate.moves) continue;
     await recordDiamondAward(db, {
       userId, dateKey:row.date_key, moves:candidate.moves, seconds:candidate.tieSeconds,
       awardedAt:Number(row.ended_at) || now, runId:String(row.id || ''), source:'live-historical'
