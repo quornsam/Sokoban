@@ -99,8 +99,8 @@ async function accountPublicData(db, user, authInfo = null) {
   const resolvedAuthInfo = authInfo || await userAuthInfo(db, user.id);
   const features = await accountFeatureState(db, user.id);
   await reconcileSpecialMedals(db, user.id, user.progress_json);
-  // Gold and Diamond both perform one-time award-ledger backfills. Keep those
-  // writes sequential so they cannot race each other on the shared history table.
+  // Gold retains its established behaviour. Diamond totals are a pure read in
+  // v565: profile/account loading must never trigger Diamond migrations/backfill.
   const dailyGoldMedals = await dailyGoldMedalCount(db, user.id);
   const dailyDiamonds = await dailyDiamondCount(db, user.id);
   const [bio, location, specialAwards] = await Promise.all([

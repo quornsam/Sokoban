@@ -3,6 +3,7 @@
 /* BOXXY v528: localise splash stages and prevent the first footer thought from racing locale startup. */
 /* BOXXY v488: PostHog receives a first-valid-move event for every counted gameplay attempt. */
 /* BOXXY v487: keep the large once-daily invitation independent of site announcements. */
+/* BOXXY v565: do not present existing account medals as guest awards if account identity lookup fails. */
 /* BOXXY v564 — Lantana: permanent Daily Fewest Moves diamonds plus Diamond/Ruby/Emerald move-rank markers. */
 /* BOXXY v486: canonical release/legal metadata and 2027 monthly Daily medal assets. */
 /* BOXXY v485: move recurring desktop background rings clear of the Restart/Undo area. */
@@ -6379,6 +6380,14 @@
     } catch (_) { return []; }
   }
   function pendingMedalAwards() {
+    // A known signed-in browser must not fall back to the guest award namespace
+    // merely because the account API is temporarily unavailable. That would make
+    // every previously collected medal look unseen and present it again.
+    if (!medalAwardOwner() || medalAwardOwner() === "guest") {
+      try {
+        if (localStorage.getItem("boxxy-account-known-v1") === "1") return [];
+      } catch (_) {}
+    }
     const previousMonths = new Set(readAwardNotices(MONTH_MEDAL_NOTICES_KEY, "months",
       month => MONTH_MEDAL_MONTHS.includes(month)));
     const previousSpecial = new Set(readAwardNotices(SPECIAL_MEDAL_NOTICES_KEY, "ids",

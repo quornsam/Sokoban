@@ -1,3 +1,4 @@
+/* BOXXY v565 — Lantana: Diamond reads are side-effect free; schema work stays on award/write paths. */
 /* BOXXY v564 — Lantana: permanent Daily Fewest Moves diamonds, mirroring the established fastest-time gold award ledger. */
 import { ensureDailyLeaderboardVisibilitySchema } from './daily-leaderboard-visibility.js';
 
@@ -370,25 +371,40 @@ export async function backfillDailyDiamondsIfNeeded(db, now = Date.now()) {
   return true;
 }
 
-export async function dailyDiamondCount(db, userId, { backfill = true } = {}) {
-  await ensureDailyDiamondSchema(db);
-  if (backfill) await backfillDailyDiamondsIfNeeded(db);
-  const row = await db.prepare(`SELECT COUNT(*) AS count FROM daily_move_diamonds WHERE user_id = ?`)
-    .bind(String(userId || '')).first();
-  return Math.max(0, Math.trunc(Number(row?.count) || 0));
+function missingDiamondSchema(error) {
+  const message = String(error?.message || error || '');
+  return /no such table:\s*daily_move_diamonds/i.test(message)
+    || /no such column:\s*daily_diamond_awarded/i.test(message);
 }
 
-export async function dailyDiamondDates(db, userId, { backfill = true } = {}) {
-  await ensureDailyDiamondSchema(db);
-  if (backfill) await backfillDailyDiamondsIfNeeded(db);
-  const rows = await db.prepare(`SELECT date_key, awarded_at, winning_moves, winning_seconds, run_id, source
-    FROM daily_move_diamonds WHERE user_id = ? ORDER BY date_key ASC`)
-    .bind(String(userId || '')).all();
-  return (rows.results || []).map(row => ({
-    date:String(row.date_key || ''),
-    awardedAt:Math.max(0, Number(row.awarded_at) || 0),
-    moves:Math.max(0, Math.trunc(Number(row.winning_moves) || 0)),
-    seconds:Number(row.winning_seconds) || 0,
-    runId:String(row.run_id || ''), source:String(row.source || '')
-  }));
+// Read helpers must never create tables, alter attempt history or run historical
+// reconstruction. A normal account/profile request is a read path. If the
+// Diamond schema has not been initialised yet, the correct read value is zero.
+export async function dailyDiamondCount(db, userId) {
+  try {
+    const row = await db.prepare(`SELECT COUNT(*) AS count FROM daily_move_diamonds WHERE user_id = ?`)
+      .bind(String(userId || '')).first();
+    return Math.max(0, Math.trunc(Number(row?.count) || 0));
+  } catch (error) {
+    if (missingDiamondSchema(error)) return 0;
+    throw error;
+  }
+}
+
+export async function dailyDiamondDates(db, userId) {
+  try {
+    const rows = await db.prepare(`SELECT date_key, awarded_at, winning_moves, winning_seconds, run_id, source
+      FROM daily_move_diamonds WHERE user_id = ? ORDER BY date_key ASC`)
+      .bind(String(userId || '')).all();
+    return (rows.results || []).map(row => ({
+      date:String(row.date_key || ''),
+      awardedAt:Math.max(0, Number(row.awarded_at) || 0),
+      moves:Math.max(0, Math.trunc(Number(row.winning_moves) || 0)),
+      seconds:Number(row.winning_seconds) || 0,
+      runId:String(row.run_id || ''), source:String(row.source || '')
+    }));
+  } catch (error) {
+    if (missingDiamondSchema(error)) return [];
+    throw error;
+  }
 }

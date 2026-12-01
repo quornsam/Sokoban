@@ -4,7 +4,7 @@
 import {json,requireDatabase,refreshAuthenticatedSession} from '../_lib/auth.js';
 import {ensureAttemptHistorySchema,writeAttemptHistory,readAttemptOverview,readLevelAttemptHistory} from '../_lib/attempt-history.js';
 import {backfillDailyGoldMedalsIfNeeded,dailyGoldMedalCount,processSubmittedDailyGoldRuns} from '../_lib/daily-gold-medals.js';
-import {backfillDailyDiamondsIfNeeded,dailyDiamondCount,processSubmittedDailyDiamondRuns} from '../_lib/daily-move-diamonds.js';
+import {dailyDiamondCount,processSubmittedDailyDiamondRuns} from '../_lib/daily-move-diamonds.js';
 import { reconcileSpecialMedals, specialMedalsForUser } from '../_lib/special-medals.js';
 export async function onRequest(context) {
   try {
@@ -28,14 +28,13 @@ export async function onRequest(context) {
     if (context.request.method === 'POST') {
       const body = await context.request.json();
       const ids = await writeAttemptHistory(db,session.user.id,body.attempts);
-      // Keep the established award ledgers on one D1 write lane. Their one-time
-      // schema/backfill work can touch the same attempt-history table.
+      // Keep Gold's established backfill. Diamond processing is deliberately
+      // limited to the submitted Daily date(s); no site-wide migration runs here.
       await backfillDailyGoldMedalsIfNeeded(db);
-      await backfillDailyDiamondsIfNeeded(db);
       const awardedGoldRunIds = await processSubmittedDailyGoldRuns(db,session.user.id,ids);
       const awardedDiamondRunIds = await processSubmittedDailyDiamondRuns(db,session.user.id,ids);
       const dailyGoldMedals = await dailyGoldMedalCount(db,session.user.id,{backfill:false});
-      const dailyDiamonds = await dailyDiamondCount(db,session.user.id,{backfill:false});
+      const dailyDiamonds = await dailyDiamondCount(db,session.user.id);
       await reconcileSpecialMedals(db, session.user.id, session.user.progress_json);
       const specialMedals = await specialMedalsForUser(db, session.user.id);
       return json({ok:true,ids,awardedGoldRunIds,awardedDiamondRunIds,dailyGoldMedals,dailyDiamonds,specialMedals},200,headers);

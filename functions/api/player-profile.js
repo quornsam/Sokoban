@@ -59,8 +59,8 @@ export async function onRequestGet(context) {
 
     if (real) {
       await reconcileSpecialMedals(db, real.id, real.progress_json);
-      // Keep the two permanent Daily award-ledger backfills sequential; both
-      // may perform first-run schema/history work against the same D1 tables.
+      // Profile loading remains read-only for Diamonds; no migration/backfill may
+      // be triggered by clicking a player's profile.
       const dailyGoldMedals = await dailyGoldMedalCount(db, real.id);
       const dailyDiamonds = await dailyDiamondCount(db, real.id);
       const [bio, location, specialAwards] = await Promise.all([
