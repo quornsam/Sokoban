@@ -3219,11 +3219,15 @@
   const styleBoxColourName = document.getElementById("styleBoxColourName");
   const styleTargetColourName = document.getElementById("styleTargetColourName");
 
-  /* BOXXY v568 — Night Mode keeps BOXXY's existing palette and artwork, but
-     replaces bright paper surfaces with muted night-time equivalents. */
+  /* BOXXY v570 — Night Mode is temporarily unavailable. Keep the stored
+     preference and implementation intact so it can be revisited later, but do
+     not activate it from local/cloud state while the UI control is hidden. */
   const NIGHT_MODE_KEY = "boxxy-night-mode-v1";
+  const NIGHT_MODE_AVAILABLE = false;
   let nightModeEnabled = false;
-  try { nightModeEnabled = localStorage.getItem(NIGHT_MODE_KEY) === "on"; } catch (_) {}
+  if (NIGHT_MODE_AVAILABLE) {
+    try { nightModeEnabled = localStorage.getItem(NIGHT_MODE_KEY) === "on"; } catch (_) {}
+  }
 
   function syncNightModeControl() {
     if (!settingsNightModeToggle) return;
@@ -3232,7 +3236,7 @@
   }
 
   function applyNightMode(enabled, persist = true) {
-    nightModeEnabled = Boolean(enabled);
+    nightModeEnabled = NIGHT_MODE_AVAILABLE && Boolean(enabled);
     document.documentElement.classList.toggle("night-mode", nightModeEnabled);
     document.body.classList.toggle("night-mode", nightModeEnabled);
     const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -3245,7 +3249,9 @@
 
   function reloadNightModeFromStorage() {
     let enabled = false;
-    try { enabled = localStorage.getItem(NIGHT_MODE_KEY) === "on"; } catch (_) {}
+    if (NIGHT_MODE_AVAILABLE) {
+      try { enabled = localStorage.getItem(NIGHT_MODE_KEY) === "on"; } catch (_) {}
+    }
     if (enabled === nightModeEnabled) { syncNightModeControl(); return false; }
     applyNightMode(enabled, false);
     return true;

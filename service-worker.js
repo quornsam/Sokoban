@@ -1,3 +1,4 @@
+/* BOXXY v570 — temporarily hide and disable Night Mode while preserving its dormant implementation. */
 /* BOXXY v569 — Night Mode visual correction for desktop chrome and board-style artwork. */
 /* BOXXY v568 — Safari/iPhone move-path optimisation and Night Mode client refresh. */
 /* BOXXY v567 — Lantana: reconcile early-Daily Diamonds from progress + attempt-history evidence. */
