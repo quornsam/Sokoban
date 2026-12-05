@@ -3200,6 +3200,7 @@
   const settingsTouchPushLeaderboardWarning = document.getElementById("settingsTouchPushLeaderboardWarning");
   const settingsSolutionDataToggle = document.getElementById("settingsSolutionDataToggle");
   const settingsZenStatsToggle = document.getElementById("settingsZenStatsToggle");
+  const settingsNightModeToggle = document.getElementById("settingsNightModeToggle");
   const zenStats = document.getElementById("zenStats");
   const zenStatsMoves = document.getElementById("zenStatsMoves");
   const zenStatsTime = document.getElementById("zenStatsTime");
@@ -3217,6 +3218,46 @@
   const styleTargetColourChoices = document.getElementById("styleTargetColourChoices");
   const styleBoxColourName = document.getElementById("styleBoxColourName");
   const styleTargetColourName = document.getElementById("styleTargetColourName");
+
+  /* BOXXY v568 — Night Mode keeps BOXXY's existing palette and artwork, but
+     replaces bright paper surfaces with muted night-time equivalents. */
+  const NIGHT_MODE_KEY = "boxxy-night-mode-v1";
+  let nightModeEnabled = false;
+  try { nightModeEnabled = localStorage.getItem(NIGHT_MODE_KEY) === "on"; } catch (_) {}
+
+  function syncNightModeControl() {
+    if (!settingsNightModeToggle) return;
+    settingsNightModeToggle.setAttribute("aria-pressed", String(nightModeEnabled));
+    settingsNightModeToggle.textContent = nightModeEnabled ? "ON" : "OFF";
+  }
+
+  function applyNightMode(enabled, persist = true) {
+    nightModeEnabled = Boolean(enabled);
+    document.documentElement.classList.toggle("night-mode", nightModeEnabled);
+    document.body.classList.toggle("night-mode", nightModeEnabled);
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute("content", nightModeEnabled ? "#24211d" : "#efe5d4");
+    if (persist) {
+      try { localStorage.setItem(NIGHT_MODE_KEY, nightModeEnabled ? "on" : "off"); } catch (_) {}
+    }
+    syncNightModeControl();
+  }
+
+  function reloadNightModeFromStorage() {
+    let enabled = false;
+    try { enabled = localStorage.getItem(NIGHT_MODE_KEY) === "on"; } catch (_) {}
+    if (enabled === nightModeEnabled) { syncNightModeControl(); return false; }
+    applyNightMode(enabled, false);
+    return true;
+  }
+
+  window.BoxxyNightMode = Object.freeze({
+    STORAGE_KEY: NIGHT_MODE_KEY,
+    reloadFromStorage: reloadNightModeFromStorage,
+    get enabled() { return nightModeEnabled; }
+  });
+  applyNightMode(nightModeEnabled, false);
+
   const settingsControlsPanel = document.getElementById("settingsControlsPanel");
   const settingsContactBtn = document.getElementById("settingsContactBtn");
   const levelBtn = document.getElementById("levelBtn");
@@ -11250,7 +11291,10 @@
     bestEl.textContent = best || "...";
     undoBtn.disabled = !history.length || completed;
     updateSavePositionButton();
-    refreshLevelButtons();
+    /* BOXXY v568 — do not rebuild hidden LEVELS thumbnails on every move.
+       The picker rebuilds itself when opened; matching the existing persistent
+       renderer avoids unnecessary DOM/canvas work on Safari/iPhone gameplay. */
+    if (levelPicker && !levelPicker.hidden) refreshLevelButtons();
     scheduleFirstPersonRender();
     if (zenModeActive() && currentZenZoom() > 1) scheduleZenZoomFocus();
   }
@@ -14013,6 +14057,7 @@
   settingsTouchPushToggle?.addEventListener("click", () => setSettingsTouchClickPush(!touchClickPushEnabled));
   settingsSolutionDataToggle?.addEventListener("click", () => setLevelSolutionAvailable(!levelSolutionAvailable));
   settingsZenStatsToggle?.addEventListener("click", () => setZenStatsEnabled(!zenStatsEnabled));
+  settingsNightModeToggle?.addEventListener("click", () => applyNightMode(!nightModeEnabled, true));
   copySolveDataBtn?.addEventListener("click", copyCompletionSolveData);
   clickPushAccessForm?.addEventListener("submit", event => {
     event.preventDefault();

@@ -1,3 +1,4 @@
+/* BOXXY v568 — Safari/iPhone move-path optimisation and Night Mode client refresh. */
 /* BOXXY v567 — Lantana: reconcile early-Daily Diamonds from progress + attempt-history evidence. */
 /* BOXXY v566 — Lantana: joint-lowest Fewest Moves players all earn permanent Diamonds; leaderboard ordering remains unchanged. */
 /* BOXXY v563: refresh gameplay routing for shareable Daily URLs and Daily-aware LEVELS navigation. */

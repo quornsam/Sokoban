@@ -9153,3 +9153,95 @@ html.touch-ui .compact-settings-only{display:grid!important}
   .daily-diamond-badge .daily-diamond-icon{width:21px;height:17px}
   .daily-diamond-badge .daily-diamond-count{min-width:13px;height:13px;font-size:5.7px;right:-2px;bottom:-2px}
 }
+
+
+/* BOXXY v568 — Night Mode: retain the established BOXXY palette while replacing
+   bright paper surfaces with lower-luminance equivalents for low-light play. */
+html.night-mode,
+body.night-mode{
+  --paper:#24211d;
+  --paper2:#302b25;
+  --ink:#eee6da;
+  --line:#655d52;
+  color-scheme:dark;
+  background:#24211d;
+}
+body.night-mode{
+  background:radial-gradient(circle at 25% 10%,rgba(255,255,255,.045),transparent 38%),linear-gradient(180deg,#29251f,#1d1a17);
+}
+body.night-mode .app{background:rgba(43,39,34,.94)}
+body.night-mode .play-area,
+body.night-mode .masthead,
+body.night-mode .side-panel{background-color:transparent}
+body.night-mode .side-panel{background:rgba(48,43,37,.78)}
+body.night-mode .board-wrap{background:linear-gradient(135deg,#302b25,#211e1a)}
+body.night-mode .board{
+  background-color:#5a5145;
+  background-image:linear-gradient(rgba(235,225,211,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(235,225,211,.09) 1px,transparent 1px),linear-gradient(135deg,rgba(255,255,255,.06),rgba(0,0,0,.08));
+  box-shadow:0 34px 62px rgba(0,0,0,.52),0 12px 24px rgba(0,0,0,.34);
+}
+body.night-mode .void-cell{background:linear-gradient(135deg,#4f473c,#463f35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.018)}
+body.night-mode .wall::before{background:linear-gradient(145deg,#57585b,#35363a 62%,#2a2b2f);border-color:rgba(255,255,255,.07);box-shadow:0 3px 6px rgba(0,0,0,.20)}
+body.night-mode .wall::after{background:linear-gradient(#242528,#111214)}
+body.night-mode .boxxy-brand-logo{filter:invert(1) sepia(.08) saturate(.55) brightness(.93)}
+body.night-mode .palette i:nth-child(3){background:#82796d}
+
+body.night-mode :is(.action:not(.undo):not(.save-position),.dpad button,.zen-control-key:not(.zen-control-undo),.level-picker,.modal-card,.complete-card,.style-card,.theme-card,.settings-card,.settings-panel,.settings-board-style-row,.settings-link-button,.account-sheet,.account-entry,.trophy-cabinet-card,.trophy-detail-card,.daily-archive-card,.daily-leaderboard-card,.player-profile-card,.pack-card){
+  background-color:#342f29;
+  color:var(--ink);
+}
+body.night-mode .level-picker{background:#312c26}
+body.night-mode .level-picker #levelButtons button{background:#3b352e;color:var(--ink);border-color:var(--line)}
+body.night-mode .level-picker #levelButtons button.locked,
+body.night-mode .level-picker #levelButtons button:disabled{background:#292621;border-color:#514b43;color:#8f877d}
+body.night-mode .modal{background:rgba(18,16,14,.72)}
+body.night-mode :is(input,textarea,select){background:#29251f!important;color:var(--ink)!important;border-color:var(--line)!important}
+body.night-mode :is(.settings-field select,.settings-board-style-swatch,.settings-mini-toggle[aria-pressed="false"],.level-reset,.reset-cancel){background:#39332c;color:var(--ink)}
+body.night-mode .settings-mini-toggle[aria-pressed="true"]{background:var(--green);color:#fff}
+body.night-mode :is(.settings-panel p,.settings-option-row small,.settings-board-style-label span,.reset-confirm-card p,.trophy-detail-note,.trophy-cabinet-slot-status){color:#b8aea1}
+body.night-mode .trophy-cabinet-slot{background:#2b2722;border-color:var(--line);box-shadow:4px 4px 0 rgba(0,0,0,.35)}
+body.night-mode .trophy-cabinet-slot.is-earned{background:#3a342b;box-shadow:5px 5px 0 rgba(161,126,20,.42)}
+body.night-mode .trophy-cabinet-btn{background:#302b25;color:var(--ink)}
+body.night-mode .trophy-cabinet-btn:hover,body.night-mode .trophy-cabinet-btn:focus-visible{background:#40382d}
+body.night-mode .daily-archive-date-card{background:#302b25;color:var(--ink);border-color:var(--line)}
+body.night-mode .daily-archive-date-card.completed{background:#263c30}
+body.night-mode .daily-archive-date-stats>div+div{border-left-color:rgba(238,230,218,.18)}
+body.night-mode .settings-night-mode-row{margin-top:12px;margin-bottom:13px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+/* Preserve BOXXY's black/yellow accent contrast inside Night Mode. */
+body.night-mode .palette i:nth-child(5){background:#171719}
+body.night-mode .action.save-position,
+body.night-mode .centre{color:#171719!important}
+body.night-mode .daily-leaderboard-head{background:linear-gradient(135deg,#3a342d,#29251f)}
+body.night-mode .daily-leaderboard-head p,
+body.night-mode .daily-leaderboard-section-head span,
+body.night-mode .daily-leaderboard-moves,
+body.night-mode .daily-leaderboard-card>.daily-leaderboard-list .daily-leaderboard-moves,
+body.night-mode .daily-leaderboard-card>.daily-leaderboard-list .daily-leaderboard-row.is-moves .daily-leaderboard-time,
+body.night-mode .daily-leaderboard-note,
+body.night-mode .daily-leaderboard-empty,
+body.night-mode .daily-leaderboard-loading{color:#b8aea1}
+body.night-mode .daily-leaderboard-section-head,
+body.night-mode .daily-leaderboard-card>.daily-leaderboard-list,
+body.night-mode .daily-leaderboard-sort-buttons,
+body.night-mode .daily-leaderboard-more,
+body.night-mode .daily-leaderboard-card>.daily-leaderboard-note{background:#2f2a24;color:var(--ink)}
+body.night-mode .daily-leaderboard-refresh{background:#39332c;color:var(--ink)}
+body.night-mode .daily-leaderboard-sort-buttons button.is-active,
+body.night-mode .daily-leaderboard-row.is-current-user{color:#171719}
+body.night-mode .player-profile-hero{background:#3b3429;border-bottom-color:rgba(238,230,218,.16)}
+body.night-mode .player-profile-bio,
+body.night-mode .player-profile-location,
+body.night-mode .player-profile-stat span,
+body.night-mode .player-profile-section-label,
+body.night-mode .player-profile-trophy-empty,
+body.night-mode .player-profile-status{color:#b8aea1}
+body.night-mode .player-profile-stat,
+body.night-mode .player-profile-status{background:#302b25}
+body.night-mode .player-profile-trophies-card{background:#2b3035}
+body.night-mode .player-profile-bio.is-placeholder,
+body.night-mode .player-profile-location.is-placeholder{color:#8f877d}
+body.night-mode .player-profile-bio.is-editable:hover{color:var(--ink)}
+body.night-mode .player-profile-bio-form-actions button,
+body.night-mode .player-profile-location-form-actions button{background:#39332c;color:var(--ink)}
+body.night-mode .player-profile-bio-form-actions button[type="submit"],
+body.night-mode .player-profile-location-form-actions button[type="submit"]{background:var(--yellow);color:#171719}

@@ -63,6 +63,7 @@
     "boxxy-touch-click-push-access-v1",
     "boxxy-touch-click-push-devices-v1",
     "boxxy-theme",
+    "boxxy-night-mode-v1",
     "boxxy-board-style-v1",
     "push-bauhaus-music",
     "push-bauhaus-character-style-v51",
@@ -1148,7 +1149,10 @@
       }
       stale.forEach(key => { localStorage.removeItem(key); changed = true; });
     } catch (_) {}
-    if (changed) window.BoxxyBoardStyle?.reloadFromStorage?.();
+    if (changed) {
+      window.BoxxyBoardStyle?.reloadFromStorage?.();
+      window.BoxxyNightMode?.reloadFromStorage?.();
+    }
     if (clickPushChanged) window.dispatchEvent(new CustomEvent("boxxyclickpushcloudstate"));
     if (legacyArrowsChanged) window.dispatchEvent(new CustomEvent("boxxylegacyzenarrowscloudstate"));
     if (changed) window.dispatchEvent(new CustomEvent("boxxymonthmedalsupdated"));
