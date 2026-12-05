@@ -2,7 +2,7 @@
 (() => {
   "use strict";
   globalThis.BOXXY_RELEASE = Object.freeze({
-    version: "568",
+    version: "569",
     lastUpdated: "2026-12-05"
   });
 })();

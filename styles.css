@@ -9196,7 +9196,7 @@ body.night-mode .level-picker #levelButtons button.locked,
 body.night-mode .level-picker #levelButtons button:disabled{background:#292621;border-color:#514b43;color:#8f877d}
 body.night-mode .modal{background:rgba(18,16,14,.72)}
 body.night-mode :is(input,textarea,select){background:#29251f!important;color:var(--ink)!important;border-color:var(--line)!important}
-body.night-mode :is(.settings-field select,.settings-board-style-swatch,.settings-mini-toggle[aria-pressed="false"],.level-reset,.reset-cancel){background:#39332c;color:var(--ink)}
+body.night-mode :is(.settings-field select,.settings-board-style-swatch,.settings-mini-toggle[aria-pressed="false"],.level-reset,.reset-cancel){background-color:#39332c;color:var(--ink)}
 body.night-mode .settings-mini-toggle[aria-pressed="true"]{background:var(--green);color:#fff}
 body.night-mode :is(.settings-panel p,.settings-option-row small,.settings-board-style-label span,.reset-confirm-card p,.trophy-detail-note,.trophy-cabinet-slot-status){color:#b8aea1}
 body.night-mode .trophy-cabinet-slot{background:#2b2722;border-color:var(--line);box-shadow:4px 4px 0 rgba(0,0,0,.35)}
@@ -9245,3 +9245,47 @@ body.night-mode .player-profile-bio-form-actions button,
 body.night-mode .player-profile-location-form-actions button{background:#39332c;color:var(--ink)}
 body.night-mode .player-profile-bio-form-actions button[type="submit"],
 body.night-mode .player-profile-location-form-actions button[type="submit"]{background:var(--yellow);color:#171719}
+
+/* BOXXY v569 — Night Mode visual correction: preserve board-style artwork and
+   override the higher-specificity desktop paper surfaces that remained bright. */
+body.night-mode .instruction{
+  border-top-color:rgba(238,230,218,.16);
+  background:linear-gradient(90deg,rgba(229,179,42,.14),rgba(52,47,41,.92) 24%,rgba(48,43,37,.98));
+  box-shadow:inset 6px 0 0 var(--yellow),inset 0 1px 0 rgba(255,255,255,.05);
+}
+@media (min-width:821px) and (pointer:fine){
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .side-panel-head{
+    background:rgba(48,43,37,.98);
+  }
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .desktop-utility-tray{
+    background:linear-gradient(90deg,rgba(229,179,42,.12),rgba(52,47,41,.94) 24%,rgba(48,43,37,.98));
+    box-shadow:-4px 4px 12px rgba(0,0,0,.24);
+  }
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .desktop-utility-toggle{
+    background:#39332c;
+  }
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .desktop-utility-toggle:hover{
+    background:#463f36;
+  }
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .desktop-utility-tray .action,
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .desktop-utility-tray .attire-action{
+    background:#39332c;
+    color:var(--ink);
+    box-shadow:0 2px 5px rgba(0,0,0,.18);
+  }
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .desktop-utility-tray .action:hover,
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .desktop-utility-tray .attire-action:hover{
+    background:#463f36;
+  }
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .desktop-utility-tray .action:disabled{
+    color:#8f877d;
+    background:#2a2723;
+    border-color:#514b43;
+  }
+  html:not(.touch-ui):not(.desktop-zen-mode) body.night-mode .desktop-utility-tray .action.save-position{
+    background:linear-gradient(#e8cf7e,#c99b22);
+    border-color:#a77c10;
+    color:#171719;
+  }
+}
+
