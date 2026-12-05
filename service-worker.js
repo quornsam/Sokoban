@@ -1,3 +1,4 @@
+/* BOXXY v571 — cache XMAS character sheets and refreshed character registries. */
 /* BOXXY v570 — temporarily hide and disable Night Mode while preserving its dormant implementation. */
 /* BOXXY v569 — Night Mode visual correction for desktop chrome and board-style artwork. */
 /* BOXXY v568 — Safari/iPhone move-path optimisation and Night Mode client refresh. */
@@ -259,6 +260,8 @@ const ASSETS = [
   "/assets/characters/titchmarsh/base.png",
   "/assets/characters/bubbs/base.png",
   "/assets/characters/porridge/base.png",
+  "/assets/characters/christmas-elf/base.png",
+  "/assets/characters/xmas-fluffball/base.png",
   "/assets/characters-fallback/boy/player-back.png",
   "/assets/characters-fallback/boy/player-front.png",
   "/assets/characters-fallback/boy/player-left.png",

@@ -1,3 +1,4 @@
+/* BOXXY v571: add ELF and XMAS FLUFFBALL as fixed characters in a dedicated XMAS family. */
 /* BOXXY v532: use one fixed Undo hold cadence across keyboard, mobile controls and phone Zen, independent of gameplay speed. */
 /* BOXXY v530: localise the Daily leaderboard move-count unit at its runtime rendering source. */
 /* BOXXY v528: localise splash stages and prevent the first footer thought from racing locale startup. */
@@ -801,8 +802,9 @@
   const RARE_PARTYGOER_BODY_TYPES = Object.freeze(["kangaruby", "whoopsadaisy"]);
   const PARTYGOER_BODY_TYPES = Object.freeze([...STANDARD_PARTYGOER_BODY_TYPES, ...RARE_PARTYGOER_BODY_TYPES]);
   const FLUFFBALL_BODY_TYPES = Object.freeze(["roger", "bobby", "carmen", "titchmarsh", "bubbs", "porridge"]);
-  const BODY_TYPES = ["boy", "girl", ...SPOOKY_BODY_TYPES, ...PARTYGOER_BODY_TYPES, ...FLUFFBALL_BODY_TYPES];
-  const FIXED_BODY_TYPES = new Set([...SPOOKY_BODY_TYPES, ...PARTYGOER_BODY_TYPES, ...FLUFFBALL_BODY_TYPES]);
+  const XMAS_BODY_TYPES = Object.freeze(["christmas-elf", "xmas-fluffball"]);
+  const BODY_TYPES = ["boy", "girl", ...SPOOKY_BODY_TYPES, ...PARTYGOER_BODY_TYPES, ...FLUFFBALL_BODY_TYPES, ...XMAS_BODY_TYPES];
+  const FIXED_BODY_TYPES = new Set([...SPOOKY_BODY_TYPES, ...PARTYGOER_BODY_TYPES, ...FLUFFBALL_BODY_TYPES, ...XMAS_BODY_TYPES]);
   const SPOOKY_CHARACTER_LABELS = Object.freeze({
     lincoln: "LINCOLN",
     beverley: "BEVERLEY",
@@ -858,6 +860,10 @@
     titchmarsh: "TITCHMARSH",
     bubbs: "BUBBS",
     porridge: "PORRIDGE"
+  });
+  const XMAS_CHARACTER_LABELS = Object.freeze({
+    "christmas-elf": "ELF",
+    "xmas-fluffball": "XMAS FLUFFBALL"
   });
   const SPOOKY_STORAGE_KEY = "boxxy-spooky-character-v1";
   const PARTYGOER_STORAGE_KEY = "boxxy-partygoer-character-v1";
@@ -1554,6 +1560,7 @@
     if (RARE_PARTYGOER_BODY_TYPES.includes(bodyType) && !partygoersUnlocked) return "oli";
     if (PARTYGOER_BODY_TYPES.includes(bodyType)) return "partygoers";
     if (FLUFFBALL_BODY_TYPES.includes(bodyType)) return "fluffballs";
+    if (XMAS_BODY_TYPES.includes(bodyType)) return "xmas";
     return "indi";
   }
 
@@ -1571,7 +1578,7 @@
   }
 
   function setActiveStyleFamily(nextFamily, { animate = true } = {}) {
-    const allowed = ["indi", "oli", "spooky", "partygoers", "fluffballs"];
+    const allowed = ["indi", "oli", "spooky", "partygoers", "fluffballs", "xmas"];
     if (!allowed.includes(nextFamily)) return;
     if (nextFamily === "partygoers" && !partygoersVisible()) return;
     if (activeStyleFamily === nextFamily) return;
@@ -1619,7 +1626,7 @@
     const typeLegend = document.createElement("legend");
     typeLegend.textContent = LABELS.bodyType;
     const typeChoices = document.createElement("div");
-    typeChoices.className = `style-type-choices style-family-choices has-fluffballs${partygoersVisible() ? " has-partygoers" : ""}`;
+    typeChoices.className = `style-type-choices style-family-choices has-fluffballs has-xmas${partygoersVisible() ? " has-partygoers" : ""}`;
     typeChoices.setAttribute("role", "group");
     typeChoices.setAttribute("aria-label", "Character families");
 
@@ -1650,6 +1657,10 @@
     const fluffButton = familyTab("FLUFFBALLS", "fluffballs", "style-family-fluffballs");
     fluffButton.id = "styleFluffballsFamilyBtn";
     typeChoices.appendChild(fluffButton);
+
+    const xmasButton = familyTab("XMAS", "xmas", "style-family-xmas");
+    xmasButton.id = "styleXmasFamilyBtn";
+    typeChoices.appendChild(xmasButton);
 
     typeGroup.append(typeLegend, typeChoices);
     styleControls.appendChild(typeGroup);
@@ -1719,6 +1730,15 @@
     fluffballGroup.append(fluffballLegend, fluffballChoices, fluffballMusicButton);
     styleControls.appendChild(fluffballGroup);
 
+    const xmasGroup = document.createElement("fieldset");
+    xmasGroup.className = "style-group style-xmas-group";
+    xmasGroup.dataset.styleCategory = "xmas";
+    const xmasLegend = document.createElement("legend");
+    xmasLegend.textContent = "XMAS CHARACTER";
+    const xmasChoices = characterGrid(XMAS_BODY_TYPES, XMAS_CHARACTER_LABELS, "Xmas");
+    xmasGroup.append(xmasLegend, xmasChoices);
+    styleControls.appendChild(xmasGroup);
+
     for (const category of CATEGORIES) {
       const group = document.createElement("fieldset");
       group.className = "style-group style-standard-option-group";
@@ -1771,7 +1791,7 @@
     styleControls?.querySelectorAll(".style-group[data-style-category]").forEach(group => {
       const category = group.dataset.styleCategory;
       if (category === "bodyType") return;
-      if (category === "indi" || category === "oli" || category === "spooky" || category === "partygoers" || category === "fluffballs") {
+      if (category === "indi" || category === "oli" || category === "spooky" || category === "partygoers" || category === "fluffballs" || category === "xmas") {
         const locked = category === "partygoers" && !partygoersVisible();
         group.hidden = category !== activeStyleFamily || locked;
         return;

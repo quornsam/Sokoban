@@ -1,3 +1,4 @@
+/* BOXXY v571: Basement recognises the XMAS fixed-character family. */
 /* BOXXY v560: Basement Daily date testing opens the existing no-scoring preview path. */
 /* BOXXY v484: Basement pack history starts from the shared published-content catalogue. */
 /* BOXXY v482: pack history from account catalogue and derived Daily month groups. */
@@ -407,7 +408,8 @@
     "mr-whack":"MR WHACK", elrick:"ELRICK", "ms-thompson":"MS THOMPSON", "sid-the-big":"SID THE BIG", quock:"QUOCK", bernard:"BERNARD",
     binky:"BINKY", hermit:"HERMIT", gusto:"GUSTO", polly:"POLLY", trisha:"TRISHA", wendy:"WENDY",
     kangaruby:"KANGARUBY", whoopsadaisy:"WHOOPSADAISY",
-    roger:"ROGER", bobby:"BOBBY", carmen:"CARMEN", titchmarsh:"TITCHMARSH", bubbs:"BUBBS", porridge:"PORRIDGE"
+    roger:"ROGER", bobby:"BOBBY", carmen:"CARMEN", titchmarsh:"TITCHMARSH", bubbs:"BUBBS", porridge:"PORRIDGE",
+    "christmas-elf":"ELF", "xmas-fluffball":"XMAS FLUFFBALL"
   });
 
   function populateSiteMessageCharacterActions() {

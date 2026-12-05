@@ -1,3 +1,4 @@
+/* BOXXY v571: public avatar validation includes the XMAS character family. */
 /* BOXXY v484: public pack/month completion definitions use the shared published-content catalogue. */
 /* BOXXY v447: public avatar validation includes KangaRuby and WhoopsaDaisy. */
 /* BOXXY v446: public avatar validation includes FLUFFBALLS and exports the shared server-side body-type registry. */
@@ -15,7 +16,8 @@ export const PUBLIC_AVATAR_BODY_TYPES = new Set([
   "mr-whack", "elrick", "ms-thompson", "sid-the-big", "quock", "bernard",
   "binky", "hermit", "gusto", "polly", "trisha", "wendy",
   "kangaruby", "whoopsadaisy",
-  "roger", "bobby", "carmen", "titchmarsh", "bubbs", "porridge"
+  "roger", "bobby", "carmen", "titchmarsh", "bubbs", "porridge",
+  "christmas-elf", "xmas-fluffball"
 ]);
 const AVATAR_DEFAULT = Object.freeze({
   bodyType: "boy", tshirt: "#df3526", trousers: "#292829", hair: "#292727", skin: "#ee9a60", shoes: "#292829"
